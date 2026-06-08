@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>グリッチ・アルカナ</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Serif+JP:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050508;
+  --panel: #0a0a12;
+  --border: #1a1a2e;
+  --cyan: #00ffff;
+  --magenta: #ff00ff;
+  --red: #ff0033;
+  --green: #00ff41;
+  --gold: #c8a84b;
+  --text: #c0c0d0;
+  --dim: #505060;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Serif JP', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Scanlines overlay */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.15) 2px,
+    rgba(0,0,0,0.15) 4px
+  );
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* CRT vignette */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.7) 100%);
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ======= HEADER ======= */
+header {
+  text-align: center;
+  padding: 48px 20px 32px;
+  position: relative;
+}
+
+.logo-wrap {
+  display: inline-block;
+  position: relative;
+}
+
+h1 {
+  font-family: 'VT323', monospace;
+  font-size: clamp(40px, 8vw, 80px);
+  letter-spacing: 0.15em;
+  color: #fff;
+  position: relative;
+  text-shadow:
+    2px 0 var(--cyan),
+    -2px 0 var(--magenta);
+  animation: titleGlitch 4s infinite;
+}
+
+@keyframes titleGlitch {
+  0%, 90%, 100% { text-shadow: 2px 0 var(--cyan), -2px 0 var(--magenta); }
+  91% { text-shadow: 5px 0 var(--cyan), -5px 0 var(--magenta); clip-path: inset(20% 0 60% 0); }
+  92% { text-shadow: -3px 0 var(--cyan), 3px 0 var(--magenta); clip-path: inset(50% 0 20% 0); }
+  93% { text-shadow: 2px 0 var(--cyan), -2px 0 var(--magenta); clip-path: none; }
+  95% { text-shadow: 8px 2px var(--red), -4px 0 var(--green); }
+  96% { text-shadow: 2px 0 var(--cyan), -2px 0 var(--magenta); }
+}
+
+.subtitle {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  margin-top: 8px;
+}
+
+.system-status {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--green);
+  margin-top: 16px;
+  letter-spacing: 0.2em;
+}
+
+.blink { animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ======= TABS ======= */
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 20px 32px;
+}
+
+.tab-btn {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  padding: 10px 24px;
+  border: 1px solid var(--dim);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+
+.tab-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.tab-btn.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(0,255,255,0.05);
+  box-shadow: 0 0 12px rgba(0,255,255,0.2), inset 0 0 12px rgba(0,255,255,0.05);
+}
+
+/* ======= SCREENS ======= */
+.screen { display: none; padding: 0 20px 60px; }
+.screen.active { display: block; }
+
+/* ======= GALLERY ======= */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.card-thumb {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2/3;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-thumb::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0,255,255,0.1), transparent);
+  transition: left 0.4s;
+  z-index: 2;
+}
+
+.card-thumb:hover::before { left: 100%; }
+
+.card-thumb:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(0,255,255,0.3);
+  transform: translateY(-2px);
+}
+
+.card-img-wrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(0.9) contrast(1.1);
+  transition: filter 0.3s;
+}
+
+.card-thumb:hover .card-img-wrap img {
+  filter: saturate(1.3) contrast(1.2);
+  animation: imgGlitch 0.3s steps(2) forwards;
+}
+
+@keyframes imgGlitch {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-3px); filter: hue-rotate(90deg); }
+  50% { transform: translateX(3px); filter: hue-rotate(-90deg); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+.card-label {
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.card-number {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.2em;
+}
+
+.card-name-ja {
+  font-size: 12px;
+  color: var(--text);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ======= ORACLE ======= */
+#oracle-screen {
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.oracle-prompt {
+  font-size: 14px;
+  color: var(--dim);
+  letter-spacing: 0.15em;
+  margin-bottom: 40px;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.draw-btn {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  letter-spacing: 0.3em;
+  padding: 16px 48px;
+  border: 2px solid var(--magenta);
+  background: transparent;
+  color: var(--magenta);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  text-transform: uppercase;
+}
+
+.draw-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--magenta);
+  transform: translateY(100%);
+  transition: transform 0.2s;
+  z-index: 0;
+}
+
+.draw-btn:hover::before { transform: translateY(0); }
+.draw-btn:hover { color: var(--bg); box-shadow: 0 0 30px rgba(255,0,255,0.5); }
+.draw-btn span { position: relative; z-index: 1; }
+
+.oracle-result {
+  margin-top: 48px;
+  display: none;
+}
+
+.oracle-result.visible { display: block; }
+
+.result-card-wrap {
+  display: inline-block;
+  position: relative;
+  animation: cardReveal 0.6s ease forwards;
+}
+
+@keyframes cardReveal {
+  0% { opacity: 0; transform: scale(0.8) rotateY(90deg); filter: brightness(3); }
+  50% { filter: brightness(2) hue-rotate(90deg); }
+  100% { opacity: 1; transform: scale(1) rotateY(0deg); filter: brightness(1); }
+}
+
+.result-card-img {
+  width: 240px;
+  max-width: 80vw;
+  border: 2px solid var(--gold);
+  display: block;
+  box-shadow: 0 0 40px rgba(200,168,75,0.4);
+}
+
+.result-card-img.reversed {
+  transform: rotate(180deg);
+}
+
+.reversed-badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--red);
+  letter-spacing: 0.2em;
+  margin-top: 8px;
+}
+
+.result-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  margin-top: 24px;
+}
+
+.result-name {
+  font-family: 'VT323', monospace;
+  font-size: 36px;
+  color: #fff;
+  letter-spacing: 0.1em;
+  margin: 4px 0;
+  text-shadow: 2px 0 var(--cyan), -2px 0 var(--magenta);
+}
+
+.result-keyword {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0.2em;
+  margin-bottom: 24px;
+}
+
+.result-text {
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--text);
+  text-align: left;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  white-space: pre-wrap;
+}
+
+.result-question {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  color: var(--green);
+  letter-spacing: 0.15em;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--green);
+  text-align: left;
+  line-height: 1.7;
+}
+
+.glitch-divider {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  margin: 32px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* ======= DETAIL MODAL ======= */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 500;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+
+.modal-inner {
+  background: var(--panel);
+  border: 1px solid var(--cyan);
+  box-shadow: 0 0 60px rgba(0,255,255,0.2);
+  max-width: 720px;
+  width: 100%;
+  margin: auto;
+  padding: 32px;
+  position: relative;
+  animation: modalIn 0.3s ease;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(-20px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  color: var(--dim);
+  background: none;
+  border: 1px solid var(--dim);
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.modal-close:hover { color: var(--red); border-color: var(--red); }
+
+.modal-layout {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.modal-img-col { flex: 0 0 auto; }
+
+.modal-img {
+  width: 180px;
+  border: 1px solid var(--gold);
+  display: block;
+  box-shadow: 0 0 20px rgba(200,168,75,0.3);
+}
+
+.modal-text-col { flex: 1; min-width: 240px; }
+
+.modal-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  margin-bottom: 4px;
+}
+
+.modal-name {
+  font-family: 'VT323', monospace;
+  font-size: 40px;
+  color: #fff;
+  text-shadow: 2px 0 var(--cyan), -2px 0 var(--magenta);
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.modal-upright {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: 0.2em;
+  margin-bottom: 16px;
+}
+
+.modal-reversed-kw {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--red);
+  letter-spacing: 0.2em;
+  margin-top: 16px;
+}
+
+.modal-body {
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--text);
+  white-space: pre-wrap;
+  margin-top: 12px;
+}
+
+.modal-question {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 0.15em;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid rgba(0,255,65,0.4);
+  line-height: 1.7;
+}
+
+/* ======= NOISE animation ======= */
+@keyframes noise {
+  0%,100% { clip-path: inset(0 0 98% 0); }
+  10% { clip-path: inset(40% 0 50% 0); }
+  20% { clip-path: inset(80% 0 5% 0); }
+  30% { clip-path: inset(20% 0 70% 0); }
+  40% { clip-path: inset(60% 0 30% 0); }
+  50% { clip-path: inset(10% 0 85% 0); }
+}
+
+.loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 800;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.loading-overlay.show { display: flex; }
+
+.loading-text {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  letter-spacing: 0.3em;
+  color: var(--cyan);
+  animation: blink 0.5s step-end infinite;
+}
+
+.progress-bar {
+  width: 200px;
+  height: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--cyan);
+  width: 0;
+  animation: fill 1.5s ease forwards;
+}
+
+@keyframes fill {
+  to { width: 100%; }
+}
+
+/* responsive */
+@media (max-width: 500px) {
+  .gallery-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .modal-inner { padding: 20px; }
+  .modal-img { width: 120px; }
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-text">LOADING ARCANA DATABASE...</div>
+  <div class="progress-bar"><div class="progress-fill"></div></div>
+</div>
+
+<header>
+  <div class="logo-wrap">
+    <h1>グリッチ・アルカナ</h1>
+    <div class="subtitle">GLITCH ARCANA ― REALITY RENDERING ERROR</div>
+  </div>
+  <div class="system-status"><span class="blink">▮</span> SYSTEM ONLINE ／ 22 CARDS DETECTED ／ RGB CHANNELS: UNSTABLE</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('gallery')">GALLERY</button>
+  <button class="tab-btn" onclick="switchTab('oracle')">ORACLE DRAW</button>
+</div>
+
+<div id="gallery-screen" class="screen active">
+  <div class="gallery-grid" id="gallery"></div>
+</div>
+
+<div id="oracle-screen" class="screen">
+  <div class="oracle-prompt">// 問いを持ち、カードを引け。バグは答えではなく、縫い目だ。</div>
+  <button class="draw-btn" onclick="drawCard()"><span>DRAW CARD</span></button>
+  <div class="oracle-result" id="oracle-result"></div>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal-inner" id="modal-inner">
+    <button class="modal-close" onclick="closeModalDirect()">✕ CLOSE</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  {
+    num: "0",
+    nameEn: "THE FOOL",
+    nameJa: "愚者",
+    img: "https://assets.st-note.com/img/1780440702-epoERb4VSvLwN1qgrJKikuOj.png",
+    upright: "新しい出発、純粋な好奇心、未知への一歩",
+    reversed: "無謀、準備不足、踏み出せない恐れ",
+    body: `まだ世界は完全にロードされていない。
+
+青年の左半身は油絵として存在している。光の粒子が衣服の刺繍をなぞり、犬が足元で跳ねている。だが右半身から先は、RGBの三色に引き裂かれ、崖の下へ向かって黒白のピクセルが崩れ落ちていく。
+
+踏み出す先の地形が、まだ生成されていない。それでも彼は、空を見上げている。`,
+    question: "あなたが次に踏み出す場所は、もう描画されていますか。"
+  },
+  {
+    num: "I",
+    nameEn: "THE MAGICIAN",
+    nameJa: "魔術師",
+    img: "https://assets.st-note.com/img/1780440778-3suGpoOVfat5PBnyX8H71Ski.png",
+    upright: "意志の力、技術と創造、可能性の具現化",
+    reversed: "力の乱用、未完成の計画、方向性の喪失",
+    body: `テーブルの上には四つの象徴——杖、杯、剣、星形貨幣。左半身は精密な油絵として確立している。だが右腕が杖を掲げた瞬間、腕は三本に分岐する。赤、緑、青。それぞれが微妙に異なる角度を指している。
+
+どの腕が本当の腕なのか、システムはまだ決定していない。意志とは、可能性の収束だ。魔術師はその収束の直前に描かれている。頭上の∞記号が、金色とピクセルノイズの間を揺れ動いている。`,
+    question: null
+  },
+  {
+    num: "II",
+    nameEn: "THE HIGH PRIESTESS",
+    nameJa: "女教皇",
+    img: "https://assets.st-note.com/img/1780440864-XoUJCPtDROw3EqHnWcr1A85j.png",
+    upright: "直感、隠された知識、内なる声",
+    reversed: "表面だけの理解、秘密の暴露、直感の無視",
+    body: `秘密はカーテンの裏にない。
+
+白い柱と黒い柱の間に座る女性の左側は、月光の油絵だ。だが右の柱はピクセルブロックに崩れ、彼女が手にする巻物の文字は半ばからコードの断片に変わっている。読めない。解読できない。それが秘密の正体だ。
+
+隠されているのはカーテンの向こうではなく、ノイズの中にある。`,
+    question: null
+  },
+  {
+    num: "III",
+    nameEn: "THE EMPRESS",
+    nameJa: "女帝",
+    img: "https://assets.st-note.com/img/1780440973-ipEwJ49LOtFqr3MeHIlb6vTh.png",
+    upright: "豊穣、創造性、母性、自然の恵み",
+    reversed: "過剰、依存、創造性の枯渇",
+    body: `豊かさが、ループを起こしている。
+
+左側の麦畑は豊穣の油絵だ。だが右へ向かうにつれ、麦の茎が複製を繰り返し、RGBの残像を引き連れながら際限なく増殖していく。生成アルゴリズムが同じ命令を無限に実行している。花が咲き、同じ花がティールとマゼンタで重なり、また咲く。
+
+豊かさとは、制御を手放した生成のことかもしれない。`,
+    question: null
+  },
+  {
+    num: "IV",
+    nameEn: "THE EMPEROR",
+    nameJa: "皇帝",
+    img: "https://assets.st-note.com/img/1780441104-V6YqzeuTfcPIn8mSZKLlyH49.png",
+    upright: "権威、秩序、安定した構造",
+    reversed: "支配の崩壊、硬直、権力の乱用",
+    body: `秩序は完璧だった。ジオメトリがエラーを起こすまでは。
+
+左半身の鎧は鉄の権威だ。陰影が正確で、石の玉座は揺るがない。だが右側から装甲の表面に亀裂が走り始め、石の割れ目が文字通りのピクセルギャップになり、その向こうに黒いカードの背景が見えている。
+
+//SYSTEM ERROR//
+GEOMETRY BUFFER OVERFLOW
+AUTHORITY PROTOCOL FAILED
+
+権力の及ぶ範囲は、描画領域の外側で終わる。`,
+    question: null
+  },
+  {
+    num: "V",
+    nameEn: "THE HIEROPHANT",
+    nameJa: "法王",
+    img: "https://assets.st-note.com/img/1780441163-l6OkCRAKtx1W3efsSpUvr9dM.png",
+    upright: "伝統、信仰、制度的な知恵",
+    reversed: "教条主義、形式への固執、権威への盲目的服従",
+    body: `祝福の手が、複数に分岐している。
+
+右手を挙げて祝福を示す法王の、その手だけが三重のRGBゴーストに割れている。赤い手、緑の手、青い手が、わずかに異なるジェスチャーをしている。どれが正典の祝福か、システムは確定できない。
+
+床の鍵の紋章はQRコードに変わりつつある。読み取れば、何が出てくるのか。`,
+    question: null
+  },
+  {
+    num: "VI",
+    nameEn: "THE LOVERS",
+    nameJa: "恋人",
+    img: "https://assets.st-note.com/img/1780441251-SLkYy1sjVfcK4EbDwZlTFgAX.png",
+    upright: "重要な選択、関係の深化、価値観の統合",
+    reversed: "回避、不和、選べない状態",
+    body: `どちらの未来も、まだこの画面の中にある。
+
+左側：暖色の光の中で向き合う男女。右側：冷えた色調の中で背を向ける男女。同じ人物が、選択の分岐点を境に二つの時間軸を歩いている。
+
+二つの層が交差する画面中央で、RGBチャンネルが完全に崩壊する。どちらの選択をした人物なのか、判別できなくなる。
+
+選択とは、片方のレイヤーを消すことだ。`,
+    question: null
+  },
+  {
+    num: "VII",
+    nameEn: "THE CHARIOT",
+    nameJa: "戦車",
+    img: "https://assets.st-note.com/img/1780441322-uiMgHDmKnW2CELOw7Zd3I85B.png",
+    upright: "意志による前進、勝利、自己制御",
+    reversed: "暴走、方向性の喪失、力の空回り",
+    body: `速度が、描画を追い越した。
+
+左のスフィンクスは彫刻のような油絵だ。だが右のスフィンクスの身体は前方への運動ベクトルに引き裂かれ、ティールとマゼンタと白の残像がカードの右端から溢れ出している。モーションブラーのアルゴリズムが限界を超えた。
+
+残像だけが、右半分に残っている。本体はすでにカードの外にある。`,
+    question: null
+  },
+  {
+    num: "VIII",
+    nameEn: "STRENGTH",
+    nameJa: "力",
+    img: "https://assets.st-note.com/img/1780441402-jRFrcnJxwvWkfq4h8XC03SVz.png",
+    upright: "内なる強さ、忍耐、穏やかな制御",
+    reversed: "自信の欠如、感情への支配、力の抑圧",
+    body: `彼女の表情だけは、決してバグらない。
+
+白い衣の女性がライオンの顎を静かに閉じようとしている。左手は人間の温度と皮膚の質感で描かれている。右手とライオンの対応する顎は三重のRGBゴーストに分かれ、閉じた状態と開いた状態が同時に存在している。
+
+だが女性の顔だけは完全に、精密に、油絵のまま描かれている。
+
+静けさは、エラーを超える。それが力の定義だ。`,
+    question: null
+  },
+  {
+    num: "IX",
+    nameEn: "THE HERMIT",
+    nameJa: "隠者",
+    img: "https://assets.st-note.com/img/1780441465-NWwgel1pzIfc5SEPvqOYjQCJ.png",
+    upright: "内省、孤独の中の知恵、道を照らす光",
+    reversed: "孤立、引きこもり、内省の拒絶",
+    body: `彼は世界の端に立っている。
+
+ランタンが発する光は、このカードでは自然光ではなくCRTの燐光だ。水平の走査線がランタンから放射状に伸び、暗闇をグリーンに染める。隠者の左側は深い影の油絵。だが右側と杖の先の足元は——単純に、描画されていない。
+
+地形データが存在しない領域。テクスチャもポリゴンも割り当てられていない、純粋な黒。`,
+    question: "あなたが灯りを持って歩いていく先に、まだ地図はありますか。"
+  },
+  {
+    num: "X",
+    nameEn: "WHEEL OF FORTUNE",
+    nameJa: "運命の輪",
+    img: "https://assets.st-note.com/img/1780441530-GZKYL9DHCjlNRezQdpJMy3v2.png",
+    upright: "転換点、運命の流れ、新たなサイクル",
+    reversed: "悪循環、変化への抵抗、運命への抵抗",
+    body: `輪は回っている。ただし複数の時刻が、同時に存在している。
+
+12時の位置では輪は完璧な油絵の金だ。3時でピクセル化が始まり、6時では純粋なデータブロックになり、9時で再び油絵に戻る。輪のスポークは複数フレームの残像が重なり、クロマティックアベレーションのマンダラになっている。
+
+運命は循環するのではない。システムが、循環と見做しているだけだ。`,
+    question: null
+  },
+  {
+    num: "XI",
+    nameEn: "JUSTICE",
+    nameJa: "正義",
+    img: "https://assets.st-note.com/img/1780441594-Q1qAHXLI5ZRTrpbJNV2yKEWc.png",
+    upright: "公正な判断、因果応報、バランス",
+    reversed: "不公正、判断の歪み、責任回避",
+    body: `天秤の右側の重さが、確定しない。
+
+左の皿には描かれた黄金の分銅。右の皿には同じ分銅が置かれているはずだが、そのオブジェクトはピクセルが揺れ続け、重量値が解決されない。天秤の腕は水平に見えるが、データとして右側の数値は未定義のままだ。
+
+正義は値の解決を待っている。しかしそのプロセスは、永遠にペンディングかもしれない。`,
+    question: null
+  },
+  {
+    num: "XII",
+    nameEn: "THE HANGED MAN",
+    nameJa: "吊るされた男",
+    img: "https://assets.st-note.com/img/1780441659-79bVgx24rWGwMLhnB6HQTvEU.png",
+    upright: "視点の転換、自発的な停止、新たな洞察",
+    reversed: "停滞、犠牲の無駄、変化への抵抗",
+    body: `逆さになると、バグの方向も逆になる。
+
+ロープと足（カードの上部）は安定した油絵だ。だが頭と後光（カードの下部）では、走査線が縦に走り、RGBの分離が左右ではなく上下に引き裂かれる。
+
+逆さの世界では、バグでさえ別の秩序に従う。それを知っているから、彼は動じない。`,
+    question: null
+  },
+  {
+    num: "XIII",
+    nameEn: "DEATH",
+    nameJa: "死神",
+    img: "https://assets.st-note.com/img/1780441761-3N4CPormzv18jBxn0S7iFlRd.png",
+    upright: "終わりと始まり、変容、手放すこと",
+    reversed: "変化への抵抗、執着、停滞した終わり",
+    body: `消去は暴力ではない。
+
+白馬の左半身は発光する油絵だ。だが右半身からは、ピクセルが順番に離脱していく。乱暴ではなく、手順通りに。一列ずつ、シャットダウンのプロトコルに従って、黒い空白が広がっていく。
+
+画面の右中央に、数値が浮かんでいる。
+37%
+プログレスバーが、静かに右へ動いている。`,
+    question: null
+  },
+  {
+    num: "XIV",
+    nameEn: "TEMPERANCE",
+    nameJa: "節制",
+    img: "https://assets.st-note.com/img/1780441841-LVimKpty1z2fZhcAqUvB7CeW.png",
+    upright: "調和、忍耐、バランスの維持",
+    reversed: "不均衡、過剰、焦りによる失敗",
+    body: `注がれているのは水ではない。
+
+左の杯から右の杯へ流れるものが、このカードではピクセルデータだ。ティールと琥珀と白の光粒子が、転送パケットとして流れている。
+
+天使の左翼は完全な羽毛の油絵。右翼は翼の形をした半透明なピクセルスプライトだ。
+
+混ぜ合わせているのは感情ではなく、フォーマットだ。油絵とデジタルの間を、何かが絶えず往来している。`,
+    question: null
+  },
+  {
+    num: "XV",
+    nameEn: "THE DEVIL",
+    nameJa: "悪魔",
+    img: "https://assets.st-note.com/img/1780441965-AK4SX8NqMj9VhGwQY2HkcdTW.png",
+    upright: "依存、物質への執着、自縄自縛",
+    reversed: "解放、束縛からの脱出、自由意志の回復",
+    body: `鎖は鉄でできていない。
+
+左の人物を縛る鎖は描かれた鉄だ——重く、物理的に存在する。だが右の人物を縛るものを、よく見ると鎖にテキストが書き込まれている。
+
+LOOP:
+THEN LOOP:
+GOTO LOOP:
+//NEVER END
+
+無限ループ。解放できないのは強固だからではなく、終了条件が存在しないからだ。`,
+    question: "あなたを縛っているものの終了条件は、定義されていますか。"
+  },
+  {
+    num: "XVI",
+    nameEn: "THE TOWER",
+    nameJa: "塔",
+    img: "https://assets.st-note.com/img/1780442045-FSktazncyOLlruU02YI1jQKd.png",
+    upright: "突然の崩壊、解体、古い構造の終焉",
+    reversed: "崩壊の回避、変化への恐れ、先延ばし",
+    body: `建物が崩れているのではない。
+
+嵐と油絵の左半分。塔の石積みは嵐光の中で精密に描かれ、雷が空を割っている。だが右半分では、塔の上部から石のテクスチャがピクセルブロックに解体され、散乱しながら黒い空間へ消えていく。
+
+世界を描画していたシステムが、崩れている。建物ではなく、建物を映していたモニターが壊れている。`,
+    question: null
+  },
+  {
+    num: "XVII",
+    nameEn: "THE STAR",
+    nameJa: "星",
+    img: "https://assets.st-note.com/img/1780442128-WTbOGCriMI63j2kXAQyVmZPe.png",
+    upright: "希望、癒し、信頼、静かな光",
+    reversed: "絶望、自信の喪失、方向感覚の喪失",
+    body: `夜空の右半分の星は、4ピクセルでできている。
+
+左の空は油絵の星だ。光の粒子が繊細に描かれ、古い絵画の夜を再現している。だが右の空では、同じ星が4ピクセルの十字形に置き換わっている——コンピューターグラフィックスが最初に星を表現したときの、最小単位。
+
+どちらも星だ。表現の方法が違うだけだ。夜空の下で、油絵とピクセルの星が等しく光っている。`,
+    question: null
+  },
+  {
+    num: "XVIII",
+    nameEn: "THE MOON",
+    nameJa: "月",
+    img: "https://assets.st-note.com/img/1780442188-yIic0VDMxb7q2ljfBU3rQ6vz.png",
+    upright: "幻想、無意識、直感と恐れ",
+    reversed: "混乱、欺瞞、現実との乖離",
+    body: `夢の解像度は、いつも少し足りない。
+
+月の左半分は発光する銀の油絵で、伝統的な月の顔が描かれている。右半分は同じ顔が16色パレットのディザリングで再現されている——初期のコンピューターが色数の制限の中で美しさを表現しようとした、あの手法。
+
+夢は常にリソース制限の中で動いている。それでも人は夢を見る。`,
+    question: null
+  },
+  {
+    num: "XIX",
+    nameEn: "THE SUN",
+    nameJa: "太陽",
+    img: "https://assets.st-note.com/img/1780442253-RWx2FE3sGNvd9ebwDHyU1aTt.png",
+    upright: "喜び、活力、成功、子供のような純粋さ",
+    reversed: "過度な楽観、エネルギーの空回り",
+    body: `光線は交互に来る。
+
+太陽の顔はこのデッキで唯一、全面をピクセルで描かれている。太陽そのものがデジタルの存在として輝いている。その光線は油絵の黄金の筆触とピクセルアートの光束が交互に放射し、どちらも等しく温かい。
+
+子供の顔だけは、このデッキで最も完全に描かれた油絵だ——最も人間的な点が、最もバグから遠い。
+
+油絵とピクセルに、どちらが本物かという問いは成立しない。`,
+    question: null
+  },
+  {
+    num: "XX",
+    nameEn: "JUDGEMENT",
+    nameJa: "審判",
+    img: "https://assets.st-note.com/img/1780442317-ZsHDITBlbhk8SJtFVG6XNyg4.png",
+    upright: "覚醒、再生、過去の統合",
+    reversed: "自己批判、後悔、過去への囚われ",
+    body: `ラッパの音が届いた場所から、ピクセルが人間に戻り始めている。
+
+天使は雲の上から完全な油絵として描かれている。ラッパの筒先から出るのは音ではなくデータ伝送——ピクセル干渉の同心円が外側へ広がり、その波が触れた場所で変化が起きる。
+
+棺から立ち上がる人物たちの復元進捗はそれぞれ異なる。審判とは一瞬の出来事ではなく、データの再構築プロセスだ。`,
+    question: "あなたの中で、まだ再構築途中のものは何ですか。"
+  },
+  {
+    num: "XXI",
+    nameEn: "THE WORLD",
+    nameJa: "世界",
+    img: "https://assets.st-note.com/img/1780442374-nmfSxWjlDVQZLJ1wvCPo3EAu.png",
+    upright: "完成、統合、すべての達成",
+    reversed: "未完成、停滞、最後の一歩の躊躇",
+    body: `完成とは、どちらかが勝つことではない。
+
+このカードだけは、グリッチが別の意味を持つ。
+
+左半身：このデッキで最も精密な、最も光に満ちた油絵。右半身：このデッキで最も意図的な、最も洗練されたピクセルアート。どちらも最高水準だ。どちらも劣っていない。
+
+世界は完成した。二つの言語が、同じ一枚の画面に収まっている。`,
+    question: null
+  }
+];
+
+// ======= GALLERY =======
+function buildGallery() {
+  const g = document.getElementById('gallery');
+  CARDS.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'card-thumb';
+    div.innerHTML = `
+      <div class="card-img-wrap">
+        <img src="${c.img}" alt="${c.nameJa}" loading="lazy">
+      </div>
+      <div class="card-label">
+        <div class="card-number">${c.num}</div>
+        <div class="card-name-ja">${c.nameJa}</div>
+      </div>`;
+    div.onclick = () => openModal(i);
+    g.appendChild(div);
+  });
+}
+
+// ======= MODAL =======
+function openModal(i) {
+  const c = CARDS[i];
+  const qHtml = c.question
+    ? `<div class="modal-question">// 問い：${c.question}</div>` : '';
+  document.getElementById('modal-content').innerHTML = `
+    <div class="modal-layout">
+      <div class="modal-img-col">
+        <img class="modal-img" src="${c.img}" alt="${c.nameJa}">
+      </div>
+      <div class="modal-text-col">
+        <div class="modal-num">${c.num}</div>
+        <div class="modal-name">${c.nameEn}<br>― ${c.nameJa}</div>
+        <div class="modal-upright">正位置：${c.upright}</div>
+        <div class="modal-body">${c.body}</div>
+        ${qHtml}
+        <div class="modal-reversed-kw">逆位置：${c.reversed}</div>
+      </div>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ======= ORACLE =======
+function drawCard() {
+  const i = Math.floor(Math.random() * CARDS.length);
+  const reversed = Math.random() < 0.35;
+  const c = CARDS[i];
+
+  const res = document.getElementById('oracle-result');
+  res.classList.remove('visible');
+
+  setTimeout(() => {
+    const qHtml = c.question
+      ? `<div class="result-question">// 問い：${c.question}</div>` : '';
+    const revBadge = reversed
+      ? `<div class="reversed-badge">⚠ REVERSED — 逆位置</div>` : '';
+    const keyword = reversed ? c.reversed : c.upright;
+
+    res.innerHTML = `
+      <div class="result-card-wrap">
+        <img class="result-card-img${reversed ? ' reversed' : ''}"
+             src="${c.img}" alt="${c.nameJa}">
+        ${revBadge}
+      </div>
+      <div class="result-num">${c.num}</div>
+      <div class="result-name">${c.nameEn} ― ${c.nameJa}</div>
+      <div class="result-keyword">${keyword}</div>
+      <div class="glitch-divider">━━━━ // RGB CHANNEL ANALYSIS // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+      <div class="result-text">${c.body}</div>
+      ${qHtml}`;
+    res.classList.add('visible');
+    res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 200);
+}
+
+// ======= TABS =======
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name + '-screen').classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ======= INIT =======
+window.addEventListener('DOMContentLoaded', () => {
+  const loading = document.getElementById('loading');
+  loading.classList.add('show');
+  buildGallery();
+  setTimeout(() => {
+    loading.classList.remove('show');
+  }, 1600);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModalDirect();
+});
+</script>
+</body>
+</html>
